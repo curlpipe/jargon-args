@@ -107,15 +107,15 @@ fn jargon() {
 
     assert_eq!(
         j,
-        Jargon {
-            0: [
+        Jargon(
+            [
                 "jargon".to_string(),
                 "-a".to_string(),
                 "-b".to_string(),
                 "beans".to_string(),
             ]
-            .to_vec(),
-        }
+            .to_vec()
+        )
     )
 }
 
@@ -130,7 +130,10 @@ fn jargon_finish() {
 
     j.contains("-a");
 
-    assert_eq!(j.finish(), vec!["-b".to_string(), "beans".to_string(),])
+    assert_eq!(
+        j.finish().unwrap(),
+        vec!["-b".to_string(), "beans".to_string(),]
+    )
 }
 
 #[test]
@@ -597,7 +600,10 @@ fn jargon_arg_option_dual_l_t() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]), Some("hello".to_string()),)
+    assert_eq!(
+        j.option_arg::<String, [&str; 2]>(["-a", "--all"]),
+        Some("hello".to_string()),
+    )
 }
 
 #[test]
@@ -779,7 +785,7 @@ fn key_sub_text() {
 
 #[test]
 fn from_env() {
-    let j = Jargon::from_env();
+    let j = Jargon::from_env().unwrap();
     assert!(!j.0.is_empty());
 }
 
@@ -970,4 +976,80 @@ fn fmt_error_missing() {
 fn fmt_error_other() {
     let e = Error::Other(std::io::Error::new(std::io::ErrorKind::AddrInUse, "test").to_string());
     assert_eq!(e.to_string(), "test".to_string(),)
+}
+
+#[test]
+fn empty_path() {
+    let mut j = Jargon::from_vec(vec!["ox", ""]);
+    assert!(!j.contains("-h"));
+    assert_eq!(j.opt_next::<String>(), None);
+}
+
+#[test]
+fn empty_value() {
+    let mut j = Jargon::from_vec(vec!["ox", "-f", "", "a.rs"]);
+    assert!(!j.contains("-h"));
+    assert_eq!(
+        j.result_arg::<String, _>("-f"),
+        Err(Error::MissingArg("-f".into()))
+    );
+    assert_eq!(j.0, ["ox", "-f", "", "a.rs"]);
+}
+
+#[test]
+fn unicode_paths() {
+    let mut j = Jargon::from_vec(vec!["ox", "©", "中文.rs", "😀.txt"]);
+    assert!(!j.contains(["-h", "--help"]));
+    assert_eq!(j.finish().unwrap(), ["©", "中文.rs", "😀.txt"]);
+}
+
+#[test]
+fn program_name_is_never_an_argument() {
+    let mut j = Jargon::from_vec(vec!["run", "1", "2"]);
+    assert!(!j.contains("run"));
+    assert_eq!(j.subcommand("run"), None);
+    assert_eq!(j.option_arg::<u8, _>("run"), None);
+    assert_eq!(j.opt_next::<u8>(), Some(1));
+    assert_eq!(j.finish().unwrap(), ["2"]);
+    assert!(
+        Jargon::from_vec(Vec::<String>::new())
+            .finish()
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn failed_conversions_preserve_input() {
+    let mut j = Jargon::from_vec(vec!["app", "-n", "oops", "next"]);
+    assert_eq!(j.option_arg::<u8, _>("-n"), None);
+    assert_eq!(j.option_arg::<String, _>("-n").as_deref(), Some("oops"));
+    assert_eq!(j.opt_next::<u8>(), None);
+    assert_eq!(j.finish().unwrap(), ["next"]);
+}
+
+#[test]
+fn checked_positionals() {
+    assert!(Jargon::from_vec(vec!["ox", ""]).finish().is_err());
+    assert_eq!(Jargon::from_vec(vec!["ox", " "]).finish().unwrap(), [" "]);
+}
+
+#[test]
+fn unicode_keys_and_custom_prefixes() {
+    for s in ["", "©", "😀", "-", "."] {
+        assert_eq!(Key::from(s).text(), s);
+        assert_eq!(Key::from(s.to_owned()), Key::from(s));
+    }
+    let mut j = Jargon::from_vec(vec!["app", "-é", "©字", "++verbose", "-"]);
+    assert!(j.contains(["-é", "--éditer"]));
+    assert!(j.contains(["©字", "©©文字"]));
+    assert!(j.contains(["+v", "++verbose"]));
+    assert_eq!(j.finish().unwrap(), ["-"]);
+}
+
+#[test]
+fn subcommand_starts_at_match() {
+    let mut j = Jargon::from_vec(vec!["app", "-v", "run", "file"]);
+    assert_eq!(j.subcommand("run").unwrap(), ["run", "file"]);
+    assert_eq!(j.finish().unwrap(), ["-v", "run", "file"]);
 }

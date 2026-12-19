@@ -2,7 +2,7 @@
 #![deny(missing_docs)]
 
 /*!
-# Jargon
+# Jargon Args NG
 
 Jargon is a simple command line handler for Rust. Using a similar architecture to
 [pico-args](https://github.com/RazrFalcon/pico-args), but *working* to be cleaner

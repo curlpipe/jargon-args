@@ -9,7 +9,7 @@ use std::fmt::Formatter;
 /// Key::Dual represents ONLY Key::Long and Key::Short in one, they both must start with the same character.
 ///
 /// ```
-/// let key: jargon_args::Key = ["-a", "--all"].into();
+/// let key: jargon_args_ng::Key = ["-a", "--all"].into();
 /// assert!(key.is_dual())
 /// ```
 ///
@@ -18,7 +18,7 @@ use std::fmt::Formatter;
 /// Key::Long represents a full name argument like `--all`.
 ///
 /// ```
-/// let key: jargon_args::Key = "--all".into();
+/// let key: jargon_args_ng::Key = "--all".into();
 /// assert!(key.is_long())
 /// ```
 ///
@@ -27,16 +27,16 @@ use std::fmt::Formatter;
 /// Key::Short represents a single letter argument like `-a`.
 ///
 /// ```
-/// let key: jargon_args::Key = "-a".into();
+/// let key: jargon_args_ng::Key = "-a".into();
 /// assert!(key.is_short())
 /// ```
 ///
 /// ## sub
 ///
-/// Key::Sub represents a subcommand argument, anything not converted into any other time becomes Key::Sub.
+/// Key::Sub represents a subcommand argument, or a positional token without a key prefix.
 ///
 /// ```
-/// let key: jargon_args::Key = "list".into();
+/// let key: jargon_args_ng::Key = "list".into();
 /// assert!(key.is_sub())
 /// ```
 #[derive(Debug, Ord, PartialOrd, Eq, PartialEq, Clone)]
@@ -46,7 +46,7 @@ pub enum Key {
     /// Key::Dual represents ONLY Key::Long and Key::Short in one, they both must start with the same character.
     ///
     /// ```
-    /// let key: jargon_args::Key = ["-a", "--all"].into();
+    /// let key: jargon_args_ng::Key = ["-a", "--all"].into();
     /// assert!(key.is_dual())
     /// ```
     Dual {
@@ -63,7 +63,7 @@ pub enum Key {
     /// Key::Long represents a full name argument like `--all`.
     ///
     /// ```
-    /// let key: jargon_args::Key = "--all".into();
+    /// let key: jargon_args_ng::Key = "--all".into();
     /// assert!(key.is_long())
     /// ```
     Long {
@@ -78,7 +78,7 @@ pub enum Key {
     /// Key::Short represents a single letter argument like `-a`.
     ///
     /// ```
-    /// let key: jargon_args::Key = "-a".into();
+    /// let key: jargon_args_ng::Key = "-a".into();
     /// assert!(key.is_short())
     /// ```
     Short {
@@ -90,10 +90,10 @@ pub enum Key {
 
     /// # sub
     ///
-    /// Key::Sub represents a subcommand argument, anything not converted into any other time becomes Key::Sub.
+    /// Key::Sub represents a subcommand argument, or a positional token without a key prefix.
     ///
     /// ```
-    /// let key: jargon_args::Key = "list".into();
+    /// let key: jargon_args_ng::Key = "list".into();
     /// assert!(key.is_sub())
     /// ```
     Sub {
@@ -125,117 +125,130 @@ impl Key {
 
     /// Returns true if Key is Key::Dual.
     pub fn is_dual(&self) -> bool {
-        match self {
-            Key::Dual { .. } => true,
-            Key::Long { .. } => false,
-            Key::Short { .. } => false,
-            Key::Sub { .. } => false,
-        }
+        matches!(self, Self::Dual { .. })
     }
-
     /// Returns true if Key is Key::Long.
     pub fn is_long(&self) -> bool {
-        match self {
-            Key::Dual { .. } => false,
-            Key::Long { .. } => true,
-            Key::Short { .. } => false,
-            Key::Sub { .. } => false,
-        }
+        matches!(self, Self::Long { .. })
     }
-
     /// Returns true if Key is Key::Short.
     pub fn is_short(&self) -> bool {
-        match self {
-            Key::Dual { .. } => false,
-            Key::Long { .. } => false,
-            Key::Short { .. } => true,
-            Key::Sub { .. } => false,
-        }
+        matches!(self, Self::Short { .. })
     }
-
     /// Returns true if Key is Key::Sub.
     pub fn is_sub(&self) -> bool {
-        match self {
-            Key::Dual { .. } => false,
-            Key::Long { .. } => false,
-            Key::Short { .. } => false,
-            Key::Sub { .. } => true,
+        matches!(self, Self::Sub { .. })
+    }
+
+    pub(crate) fn matches(&self, arg: &str) -> bool {
+        match (self, Token::parse(arg)) {
+            (Self::Sub { txt }, Token::Sub(s)) => txt == s,
+            (
+                Self::Short { char, txt }
+                | Self::Dual {
+                    char, s_txt: txt, ..
+                },
+                Token::Short(c, t),
+            ) => *char == c && *txt == t,
+            (
+                Self::Long { char, txt }
+                | Self::Dual {
+                    char, l_txt: txt, ..
+                },
+                Token::Long(c, t),
+            ) => *char == c && txt == t,
+            _ => false,
+        }
+    }
+}
+
+// Borrow the original text so scanning arguments needs no allocations.
+enum Token<'a> {
+    Sub(&'a str),
+    Short(char, char),
+    Long(char, &'a str),
+}
+
+impl<'a> Token<'a> {
+    fn parse(s: &'a str) -> Self {
+        let mut chars = s.chars();
+        let Some(prefix) = chars.next().filter(|c| !c.is_alphabetic()) else {
+            return Self::Sub(s);
+        };
+        let Some(second) = chars.next() else {
+            return Self::Sub(s);
+        };
+        if chars.as_str().is_empty() {
+            return Self::Short(prefix, second);
+        }
+        let text = s.trim_start_matches(prefix);
+        if text.is_empty() {
+            Self::Sub(s)
+        } else {
+            Self::Long(prefix, text)
         }
     }
 }
 
 impl From<String> for Key {
     fn from(s: String) -> Self {
-        let chars: Vec<char> = s.chars().collect();
-
-        if !chars[0].is_alphabetic() {
-            let char: char = chars[0];
-            if s.len() == 2 {
-                let txt: char = chars[1];
-
-                Self::Short { char, txt }
-            } else {
-                let mut txt: String = String::new();
-
-                chars
-                    .iter()
-                    .skip_while(|x| **x == chars[0])
-                    .for_each(|x| txt = format!("{}{}", txt, x));
-
-                Self::Long { char, txt }
-            }
-        } else {
-            Self::Sub { txt: s }
+        match Token::parse(&s) {
+            Token::Sub(_) => Self::Sub { txt: s },
+            Token::Short(char, txt) => Self::Short { char, txt },
+            Token::Long(char, txt) => Self::Long {
+                char,
+                txt: txt.into(),
+            },
         }
     }
 }
 
 impl From<&str> for Key {
     fn from(s: &str) -> Self {
-        s.to_string().into()
+        match Token::parse(s) {
+            Token::Sub(txt) => Self::Sub { txt: txt.into() },
+            Token::Short(char, txt) => Self::Short { char, txt },
+            Token::Long(char, txt) => Self::Long {
+                char,
+                txt: txt.into(),
+            },
+        }
     }
 }
 
-impl<T: Clone + Into<Key>> From<[T; 2]> for Key {
-    fn from(dk: [T; 2]) -> Self {
-        let one: Key = dk[0].clone().into();
-        let two: Key = dk[1].clone().into();
-
-        if one.is_sub() || two.is_sub() {
-            panic!("dual cannot contain a subcommand!");
-        }
-
-        if one.is_long() && two.is_short() {
-            Key::Dual {
-                char: one.char(),
-                s_txt: two.text().parse().unwrap(),
-                l_txt: one.text(),
-            }
-        } else {
-            Key::Dual {
-                char: two.char(),
-                s_txt: one.text().parse().unwrap(),
-                l_txt: two.text(),
-            }
+impl<T: Into<Key>> From<[T; 2]> for Key {
+    fn from([a, b]: [T; 2]) -> Self {
+        match (a.into(), b.into()) {
+            (
+                Self::Short { char, txt: s_txt },
+                Self::Long {
+                    char: c,
+                    txt: l_txt,
+                },
+            )
+            | (
+                Self::Long {
+                    char: c,
+                    txt: l_txt,
+                },
+                Self::Short { char, txt: s_txt },
+            ) if char == c => Self::Dual { char, s_txt, l_txt },
+            _ => panic!("dual keys require one short and one long key with the same prefix"),
         }
     }
 }
 
 impl std::fmt::Display for Key {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "{}",
-            match self {
-                Key::Dual {
-                    char: c,
-                    s_txt: s,
-                    l_txt: l,
-                } => format!("{}{}, {}{}{}", c, s, c, c, l),
-                Key::Long { char: c, txt: t } => format!("{}{}{}", c, c, t),
-                Key::Short { char: c, txt: t } => format!("{}{}", c, t),
-                Key::Sub { txt: t } => t.to_string(),
-            }
-        )
+        match self {
+            Self::Dual {
+                char: c,
+                s_txt: s,
+                l_txt: l,
+            } => write!(f, "{c}{s}, {c}{c}{l}"),
+            Self::Long { char: c, txt } => write!(f, "{c}{c}{txt}"),
+            Self::Short { char: c, txt } => write!(f, "{c}{txt}"),
+            Self::Sub { txt } => f.write_str(txt),
+        }
     }
 }

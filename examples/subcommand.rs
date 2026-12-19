@@ -1,10 +1,11 @@
-use jargon_args::Jargon;
+use jargon_args_ng::{Error, Jargon};
 
-fn main() {
-    let mut j: Jargon = Jargon::from_env();
+fn main() -> Result<(), Error> {
+    let mut j: Jargon = Jargon::from_env()?;
 
     j.on_subcommand("list", list);
     j.on_subcommand("backwards", list_backwards);
+    Ok(())
 }
 
 fn list(v: Vec<String>) {
