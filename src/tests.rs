@@ -1,5 +1,9 @@
 use crate::{Error, Jargon, Key};
 
+fn remaining(j: Jargon) -> Vec<String> {
+    j.0.into_iter().flatten().collect()
+}
+
 #[test]
 fn short_key() {
     let key: Key = "-a".into();
@@ -106,16 +110,13 @@ fn jargon() {
     ]);
 
     assert_eq!(
-        j,
-        Jargon(
-            [
-                "jargon".to_string(),
-                "-a".to_string(),
-                "-b".to_string(),
-                "beans".to_string(),
-            ]
-            .to_vec()
-        )
+        remaining(j),
+        vec![
+            "jargon".to_string(),
+            "-a".to_string(),
+            "-b".to_string(),
+            "beans".to_string(),
+        ]
     )
 }
 
@@ -149,13 +150,13 @@ fn jargon_contains_short_t() {
     assert!(j.contains_nomut("-a"));
 
     assert_eq!(
-        j,
-        Jargon(vec![
+        remaining(j),
+        vec![
             "jargon".to_string(),
             "-a".to_string(),
             "-b".to_string(),
             "beans".to_string(),
-        ])
+        ]
     )
 }
 
@@ -171,12 +172,8 @@ fn jargon_contains_short_f() {
     assert!(!j.contains_nomut("-a"));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -192,12 +189,8 @@ fn jargon_contains_short_t_rmv() {
     assert!(j.contains("-a"));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -212,12 +205,8 @@ fn jargon_contains_short_f_rmv() {
     assert!(!j.contains("-a"));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -234,13 +223,13 @@ fn jargon_contains_long_t() {
     assert!(j.contains_nomut("--all"));
 
     assert_eq!(
-        j,
-        Jargon(vec![
+        remaining(j),
+        vec![
             "jargon".to_string(),
             "--all".to_string(),
             "-b".to_string(),
             "beans".to_string(),
-        ])
+        ]
     )
 }
 
@@ -256,12 +245,8 @@ fn jargon_contains_long_f() {
     assert!(!j.contains_nomut("--all"));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -277,12 +262,8 @@ fn jargon_contains_long_t_rmv() {
     assert!(j.contains("--all"));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -297,12 +278,8 @@ fn jargon_contains_long_f_rmv() {
     assert!(!j.contains("--all"));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -319,13 +296,13 @@ fn jargon_contains_dual_s_t() {
     assert!(j.contains_nomut(["-a", "--all"]));
 
     assert_eq!(
-        j,
-        Jargon(vec![
+        remaining(j),
+        vec![
             "jargon".to_string(),
             "-a".to_string(),
             "-b".to_string(),
             "beans".to_string(),
-        ])
+        ]
     )
 }
 
@@ -341,12 +318,8 @@ fn jargon_contains_dual_s_f() {
     assert!(!j.contains_nomut(["-a", "--all"]));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -362,12 +335,8 @@ fn jargon_contains_dual_s_t_rmv() {
     assert!(j.contains(["-a", "--all"]));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -382,12 +351,8 @@ fn jargon_contains_dual_l_f_rmv() {
     assert!(!j.contains(["-a", "--all"]));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -404,13 +369,13 @@ fn jargon_contains_dual_l_t() {
     assert!(j.contains_nomut(["-a", "--all"]));
 
     assert_eq!(
-        j,
-        Jargon(vec![
+        remaining(j),
+        vec![
             "jargon".to_string(),
             "--all".to_string(),
             "-b".to_string(),
             "beans".to_string(),
-        ])
+        ]
     )
 }
 
@@ -426,12 +391,8 @@ fn jargon_contains_dual_l_f() {
     assert!(!j.contains_nomut(["-a", "--all"]));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -447,12 +408,8 @@ fn jargon_contains_dual_l_t_rmv() {
     assert!(j.contains(["-a", "--all"]));
 
     assert_eq!(
-        j,
-        Jargon(vec![
-            "jargon".to_string(),
-            "-b".to_string(),
-            "beans".to_string(),
-        ])
+        remaining(j),
+        vec!["jargon".to_string(), "-b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -996,7 +953,7 @@ fn empty_value() {
         j.result_arg::<String, _>("-f"),
         Err(Error::MissingArg("-f".into()))
     );
-    assert_eq!(j.0, ["ox", "-f", "", "a.rs"]);
+    assert_eq!(j, Jargon::from_vec(vec!["ox", "-f", "", "a.rs"]));
 }
 
 #[test]
@@ -1133,4 +1090,48 @@ fn next_keeps_the_separator_in_effect() {
     assert!(!j.contains("-h"));
     assert_eq!(j.finish().unwrap(), ["-h"]);
     assert!(Jargon::from_vec(vec!["ox", "--", ""]).finish().is_err());
+}
+
+#[test]
+fn removed_arguments_never_join_an_option_to_a_file() {
+    let mut j = Jargon::from_vec(vec!["ox", "-f", "-r", "a.rs"]);
+    assert!(j.contains("-r"));
+    let err = j.option_arg::<String, _>("-f").unwrap_err();
+    assert_eq!(err.to_string(), "Missing value for '-f'");
+    assert!(j.result_arg::<String, _>("-f").is_err());
+    assert!(j.contains("-f"));
+    assert_eq!(j.finish().unwrap(), ["a.rs"]);
+
+    let mut j = Jargon::from_vec(vec!["ox", "-f", "-c", "x.lua", "a.rs"]);
+    assert_eq!(j.result_arg::<String, _>("-c").unwrap(), "x.lua");
+    assert!(j.option_arg::<String, _>("-f").is_err());
+}
+
+#[test]
+fn repeated_flags_are_idempotent() {
+    let key = ["-r", "--readonly"];
+    let mut j = Jargon::from_vec(vec!["ox", "-r", "a.rs", "--readonly", "-r", "--", "-r"]);
+    assert!(j.contains(key));
+    assert!(!j.contains(key));
+    assert_eq!(j.finish().unwrap(), ["a.rs", "-r"]);
+}
+
+#[test]
+fn repeated_options_are_rejected_without_consuming_input() {
+    for (key, second) in [
+        (["-f", "--filetype"], "-f"),
+        (["-f", "--filetype"], "--filetype"),
+        (["-c", "--config"], "-c"),
+    ] {
+        let mut j = Jargon::from_vec(vec!["ox", key[0], "Lua", second, "Rust", "a.rs"]);
+        let before = j.clone();
+        assert!(
+            j.option_arg::<String, _>(key)
+                .unwrap_err()
+                .to_string()
+                .contains("Duplicate")
+        );
+        assert!(j.result_arg::<String, _>(key).is_err());
+        assert_eq!(j, before);
+    }
 }
