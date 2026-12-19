@@ -124,7 +124,7 @@ fn jargon_finish() {
     let mut j = Jargon::from_vec(vec![
         "jargon".to_string(),
         "-a".to_string(),
-        "-b".to_string(),
+        "b".to_string(),
         "beans".to_string(),
     ]);
 
@@ -132,7 +132,7 @@ fn jargon_finish() {
 
     assert_eq!(
         j.finish().unwrap(),
-        vec!["-b".to_string(), "beans".to_string(),]
+        vec!["b".to_string(), "beans".to_string(),]
     )
 }
 
@@ -465,7 +465,7 @@ fn jargon_arg_option_short_t() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg("-a"), Some("hello".to_string()),)
+    assert_eq!(j.option_arg("-a").unwrap(), Some("hello".to_string()),)
 }
 
 #[test]
@@ -477,7 +477,7 @@ fn jargon_arg_option_short_fa() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, &str>("-a"), None,)
+    assert!(j.option_arg::<String, &str>("-a").is_err())
 }
 
 #[test]
@@ -487,7 +487,7 @@ fn jargon_arg_option_short_fm() {
         "-a".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, &str>("-a"), None,)
+    assert!(j.option_arg::<String, &str>("-a").is_err())
 }
 
 #[test]
@@ -498,7 +498,7 @@ fn jargon_arg_option_short_f() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, &str>("-a"), None,)
+    assert_eq!(j.option_arg::<String, &str>("-a"), Ok(None),)
 }
 
 #[test]
@@ -510,7 +510,7 @@ fn jargon_arg_option_long_t() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg("--all"), Some("hello".to_string()),)
+    assert_eq!(j.option_arg("--all").unwrap(), Some("hello".to_string()),)
 }
 
 #[test]
@@ -522,7 +522,7 @@ fn jargon_arg_option_long_fa() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, &str>("--all"), None,)
+    assert!(j.option_arg::<String, &str>("--all").is_err())
 }
 
 #[test]
@@ -532,7 +532,7 @@ fn jargon_arg_option_long_fm() {
         "--all".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, &str>("--all"), None,)
+    assert!(j.option_arg::<String, &str>("--all").is_err())
 }
 
 #[test]
@@ -543,7 +543,7 @@ fn jargon_arg_option_long_f() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, &str>("--all"), None,)
+    assert_eq!(j.option_arg::<String, &str>("--all"), Ok(None),)
 }
 
 #[test]
@@ -555,7 +555,10 @@ fn jargon_arg_option_dual_s_t() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg(["-a", "--all"]), Some("hello".to_string()),)
+    assert_eq!(
+        j.option_arg(["-a", "--all"]).unwrap(),
+        Some("hello".to_string()),
+    )
 }
 
 #[test]
@@ -567,7 +570,7 @@ fn jargon_arg_option_dual_s_fa() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]), None,)
+    assert!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]).is_err())
 }
 
 #[test]
@@ -577,7 +580,7 @@ fn jargon_arg_option_dual_s_fm() {
         "-a".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]), None,)
+    assert!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]).is_err())
 }
 
 #[test]
@@ -588,7 +591,7 @@ fn jargon_arg_option_dual_s_f() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]), None,)
+    assert_eq!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]), Ok(None),)
 }
 
 #[test]
@@ -601,7 +604,7 @@ fn jargon_arg_option_dual_l_t() {
     ]);
 
     assert_eq!(
-        j.option_arg::<String, [&str; 2]>(["-a", "--all"]),
+        j.option_arg::<String, [&str; 2]>(["-a", "--all"]).unwrap(),
         Some("hello".to_string()),
     )
 }
@@ -615,7 +618,7 @@ fn jargon_arg_option_dual_l_fa() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]), None,)
+    assert!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]).is_err())
 }
 
 #[test]
@@ -625,7 +628,7 @@ fn jargon_arg_option_dual_l_fm() {
         "--all".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]), None,)
+    assert!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]).is_err())
 }
 
 #[test]
@@ -636,7 +639,7 @@ fn jargon_arg_option_dual_l_f() {
         "world".to_string(),
     ]);
 
-    assert_eq!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]), None,)
+    assert_eq!(j.option_arg::<String, [&str; 2]>(["-a", "--all"]), Ok(None),)
 }
 
 #[test]
@@ -1008,7 +1011,7 @@ fn program_name_is_never_an_argument() {
     let mut j = Jargon::from_vec(vec!["run", "1", "2"]);
     assert!(!j.contains("run"));
     assert_eq!(j.subcommand("run"), None);
-    assert_eq!(j.option_arg::<u8, _>("run"), None);
+    assert_eq!(j.option_arg::<u8, _>("run"), Ok(None));
     assert_eq!(j.opt_next::<u8>(), Some(1));
     assert_eq!(j.finish().unwrap(), ["2"]);
     assert!(
@@ -1022,8 +1025,11 @@ fn program_name_is_never_an_argument() {
 #[test]
 fn failed_conversions_preserve_input() {
     let mut j = Jargon::from_vec(vec!["app", "-n", "oops", "next"]);
-    assert_eq!(j.option_arg::<u8, _>("-n"), None);
-    assert_eq!(j.option_arg::<String, _>("-n").as_deref(), Some("oops"));
+    assert!(j.option_arg::<u8, _>("-n").is_err());
+    assert_eq!(
+        j.option_arg::<String, _>("-n").unwrap().as_deref(),
+        Some("oops")
+    );
     assert_eq!(j.opt_next::<u8>(), None);
     assert_eq!(j.finish().unwrap(), ["next"]);
 }
@@ -1051,5 +1057,80 @@ fn unicode_keys_and_custom_prefixes() {
 fn subcommand_starts_at_match() {
     let mut j = Jargon::from_vec(vec!["app", "-v", "run", "file"]);
     assert_eq!(j.subcommand("run").unwrap(), ["run", "file"]);
-    assert_eq!(j.finish().unwrap(), ["-v", "run", "file"]);
+    assert!(j.contains("-v"));
+    assert_eq!(j.finish().unwrap(), ["run", "file"]);
+}
+
+#[test]
+fn separator_protects_all_following_arguments() {
+    let mut j = Jargon::from_vec(vec!["ox", "a.rs", "--", "-h", "-v", "--", "-f", "run"]);
+    assert!(!j.contains(["-h", "--help"]));
+    assert!(!j.contains("-v"));
+    assert!(!j.contains("--"));
+    assert_eq!(j.option_arg::<String, _>("-f"), Ok(None));
+    assert_eq!(j.subcommand("run"), None);
+    #[cfg(feature = "no_mut")]
+    assert!(!j.contains_nomut("-h"));
+    assert_eq!(j.finish().unwrap(), ["a.rs", "-h", "-v", "--", "-f", "run"]);
+}
+
+#[test]
+fn literal_separator_and_explicit_paths() {
+    let mut j = Jargon::from_vec(vec!["ox", "-v", "./-h", "-", "--", "--"]);
+    assert!(j.contains("-v"));
+    assert_eq!(j.finish().unwrap(), ["./-h", "-", "--"]);
+    assert_eq!(
+        Jargon::from_vec(vec!["ox", "--", "--"]).finish().unwrap(),
+        ["--"]
+    );
+}
+
+#[test]
+fn unknown_options_are_not_paths() {
+    for arg in ["--bad", "--filetype=Lua", "-x"] {
+        let mut j = Jargon::from_vec(vec!["ox", arg, "a.rs"]);
+        assert_eq!(j.option_arg::<String, _>(["-f", "--filetype"]), Ok(None));
+        assert!(j.finish().unwrap_err().to_string().contains(arg));
+    }
+}
+
+#[test]
+fn incomplete_option_cannot_become_a_path() {
+    let mut j = Jargon::from_vec(vec!["ox", "-f"]);
+    assert!(j.option_arg::<String, _>("-f").is_err());
+    assert!(j.finish().is_err());
+}
+#[test]
+fn options_distinguish_missing_invalid_and_absent() {
+    for args in [
+        vec!["ox", "-f"],
+        vec!["ox", "-f", ""],
+        vec!["ox", "-f", "--", "file"],
+        vec!["ox", "-f", "-v"],
+    ] {
+        let mut j = Jargon::from_vec(args);
+        let original = j.clone();
+        let err = j.option_arg::<String, _>(["-f", "--filetype"]).unwrap_err();
+        assert_eq!(err.to_string(), "Missing value for '-f'");
+        assert_eq!(j, original);
+    }
+    let mut j = Jargon::from_vec(vec!["ox", "--filetype", "Lua", "--", "-f"]);
+    assert!(j.option_arg::<u8, _>("--filetype").is_err());
+    assert_eq!(
+        j.option_arg::<String, _>("--filetype").unwrap().as_deref(),
+        Some("Lua")
+    );
+    assert_eq!(j.option_arg::<String, _>("-f"), Ok(None));
+    assert_eq!(j.finish().unwrap(), ["-f"]);
+}
+
+#[test]
+fn next_keeps_the_separator_in_effect() {
+    let mut j = Jargon::from_vec(vec!["ox", "+f", "--", "--", "-h"]);
+    assert!(j.option_arg::<String, _>("+f").is_err());
+    assert!(j.contains("+f"));
+    assert_eq!(j.opt_next::<String>().as_deref(), Some("--"));
+    assert!(!j.contains("-h"));
+    assert_eq!(j.finish().unwrap(), ["-h"]);
+    assert!(Jargon::from_vec(vec!["ox", "--", ""]).finish().is_err());
 }

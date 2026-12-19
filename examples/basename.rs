@@ -29,7 +29,7 @@ fn main() -> Result<(), Error> {
     let args = Args {
         // fill helper struct
         multiple: j.contains(["-a", "--multiple"]), // multiple
-        suffix: j.option_arg(["-s", "--suffix"]),   // suffix to remove
+        suffix: j.option_arg(["-s", "--suffix"])?,  // suffix to remove
         zero: j.contains(["-z", "--zero"]),         // terminate lines with null
         names: j.finish()?,                         // get names
     };

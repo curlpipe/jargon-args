@@ -48,6 +48,7 @@ impl Jargon {
             .iter()
             .enumerate()
             .skip(1)
+            .take_while(|(_, arg)| *arg != "--")
             .find(|(_, arg)| key.matches(arg))
             .map(|(i, _)| i)
     }
@@ -122,53 +123,79 @@ impl Jargon {
     }
 
     /// Checks for the provided key in the arguments, removes it and its value,
-    /// and returns the parsed value in `Some(T)`.
-    /// Returns `None` without removing anything if the key or value is missing,
-    /// the value is empty, starts with the key prefix, or cannot be parsed.
-    pub fn option_arg<T: FromStr, K: Into<Key>>(&mut self, key: K) -> Option<T> {
-        self.take_value(&key.into())
+    /// and returns the parsed value in `Ok(Some(T))`.
+    /// An absent key returns `Ok(None)`. A missing or invalid value returns an
+    /// error and leaves the arguments intact.
+    pub fn option_arg<T: FromStr, K: Into<Key>>(&mut self, key: K) -> Result<Option<T>, Error> {
+        let key = key.into();
+        self.find(&key)
+            .map(|i| {
+                self.take_value(i, &key)
+                    .map_err(|reason| Error::Other(format!("{reason} for '{}'", self.0[i])))
+            })
+            .transpose()
     }
 
-    fn take_value<T: FromStr>(&mut self, key: &Key) -> Option<T> {
-        let i = self.find(key)?;
-        let value = self.0.get(i + 1)?;
-        if value.is_empty() || value.starts_with(key.char()) {
-            return None;
-        }
-        let parsed = value.parse().ok()?;
+    fn take_value<T: FromStr>(&mut self, i: usize, key: &Key) -> Result<T, &'static str> {
+        let value = self
+            .0
+            .get(i + 1)
+            .filter(|s| !s.is_empty() && *s != "--" && !s.starts_with(key.char()))
+            .ok_or("Missing value")?;
+        let parsed = value.parse().map_err(|_| "Invalid value")?;
         self.0.drain(i..=i + 1);
-        Some(parsed)
+        Ok(parsed)
     }
 
     /// Checks for the provided key in the arguments, removes it and its value,
     /// and returns the parsed value in `Ok(T)`.
-    /// Returns `Err(Error::MissingArg)` when [Self::option_arg] would return `None`.
+    /// Returns `Err(Error::MissingArg)` if the key or a valid value is missing.
     pub fn result_arg<T: FromStr, K: Into<Key>>(&mut self, key: K) -> Result<T, Error> {
         let key = key.into();
-        self.take_value(&key).ok_or(Error::MissingArg(key))
+        self.find(&key)
+            .and_then(|i| self.take_value(i, &key).ok())
+            .ok_or(Error::MissingArg(key))
     }
 
     /// Returns the next argument as `Some(T)`, or `None` if there are no more
     /// arguments. Empty or unparseable arguments return `None` and remain in place.
     pub fn opt_next<T: FromStr>(&mut self) -> Option<T> {
-        let value = self.0.get(1).filter(|s| !s.is_empty())?.parse().ok()?;
-        self.0.remove(1);
+        // Keep the marker in place so later lookups still respect it.
+        let i = if self.0.get(1)? == "--" { 2 } else { 1 };
+        let value = self.0.get(i).filter(|s| !s.is_empty())?.parse().ok()?;
+        self.0.remove(i);
         Some(value)
     }
 
     /// Drops your jargon instance and returns all remaining arguments.
-    /// Returns an error if any remaining argument is an empty string.
+    /// The first `--` ends option parsing and is removed. Later arguments are literal.
+    /// Empty arguments are always errors. Before the marker, unrecognized switches
+    /// are errors too, except for a lone `-`.
     pub fn finish(mut self) -> Result<Vec<String>, Error> {
+        let mut separator = None;
+        for (i, arg) in self.0.iter().enumerate().skip(1) {
+            if separator.is_none() && arg == "--" {
+                separator = Some(i);
+                continue;
+            }
+            if separator.is_none() && arg.starts_with('-') && arg != "-" {
+                return Err(Error::Other(format!(
+                    "Unrecognized option '{arg}'. Use '--' before a literal path."
+                )));
+            }
+            if arg.is_empty() {
+                let position = i - usize::from(separator.is_some());
+                return Err(Error::Other(format!(
+                    "Missing value for positional argument {position}"
+                )));
+            }
+        }
+        if let Some(i) = separator {
+            self.0.remove(i);
+        }
         if !self.0.is_empty() {
             self.0.remove(0);
         }
-        let args = self.0;
-        if let Some(i) = args.iter().position(String::is_empty) {
-            return Err(Error::Other(format!(
-                "Missing value for positional argument {}",
-                i + 1
-            )));
-        }
-        Ok(args)
+        Ok(self.0)
     }
 }

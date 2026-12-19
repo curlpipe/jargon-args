@@ -30,7 +30,8 @@ fn main() -> Result<(), Error> {
 }
 ```
 
-## Migration from jargon-args 0.2.x
+## Migration
 
 - Rename the dependency to `jargon-args-ng` and imports to `jargon_args_ng`.
-- `from_env()` and `finish()` now return `Result`. Use `Jargon::from_env()?` and `args.finish()?`.
+- In 0.3.0, `from_env()` and `finish()` now return `Result`. Use `Jargon::from_env()?` and `args.finish()?`.
+- In 0.4.0, `option_arg()` returns `Result<Option<T>, Error>`. Use `args.option_arg("-f")?` to report missing or invalid values.
